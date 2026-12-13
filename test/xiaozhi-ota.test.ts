@@ -174,3 +174,25 @@ test("ensureLabDeviceBound creates then reuses binding", () => {
   const body = buildXiaozhiOtaResponse(control, "80:f1:b2:d2:eb:fb", VOICE);
   assert.equal(body.websocket.token.length > 0, true);
 });
+
+test("ensureLabDeviceBound explicit digitalHumanId rebinds only when DH differs", () => {
+  const control = plane();
+  const first = ensureLabDeviceBound(control, "aa:bb:cc:dd:ee:01", { digitalHumanId: "dh-a" });
+  assert.equal(first.created, true);
+  assert.equal(first.rebound, false);
+  assert.equal(first.digitalHumanId, "dh-a");
+  const same = ensureLabDeviceBound(control, "aa:bb:cc:dd:ee:01", { digitalHumanId: "dh-a" });
+  assert.equal(same.created, false);
+  assert.equal(same.rebound, false);
+  assert.equal(same.authorizationRef, first.authorizationRef);
+  const rebound = ensureLabDeviceBound(control, "aa:bb:cc:dd:ee:01", { digitalHumanId: "dh-b" });
+  assert.equal(rebound.created, false);
+  assert.equal(rebound.rebound, true);
+  assert.equal(rebound.digitalHumanId, "dh-b");
+  assert.notEqual(rebound.authorizationRef, first.authorizationRef);
+  assert.equal(rebound.bindingVersion, first.bindingVersion + 1);
+  const untouched = ensureLabDeviceBound(control, "aa:bb:cc:dd:ee:01");
+  assert.equal(untouched.rebound, false);
+  assert.equal(untouched.digitalHumanId, "dh-b");
+  assert.equal(untouched.authorizationRef, rebound.authorizationRef);
+});
